@@ -1,0 +1,149 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Analyze, Test, Build APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare Android licenses
+        run: yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+
+      - name: Prepare Android scaffold
+        run: |
+          flutter --version
+          rm -rf /tmp/flutter_scaffold
+          flutter create \
+            --platforms=android \
+            --org com.warungmamafahri \
+            --project-name katalog \
+            /tmp/flutter_scaffold
+          cp -rn /tmp/flutter_scaffold/android/. android/
+          rm -f android/local.properties
+          if [ ! -f .metadata ]; then
+            cp /tmp/flutter_scaffold/.metadata .metadata
+          fi
+          chmod +x android/gradlew
+          test -f android/gradlew
+          test -f android/gradle/wrapper/gradle-wrapper.jar
+          test -f android/app/src/main/AndroidManifest.xml
+          grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+          grep -q 'com.warungmamafahri.katalog' android/app/build.gradle.kts
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build release APK
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "Memakai release keystore dari GitHub Secrets."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+            cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=release.keystore
+          EOF
+          else
+            echo "Release keystore belum diatur; APK release memakai debug signing."
+          fi
+          flutter build apk --release \
+            --build-name=1.0.0 \
+            --build-number="${{ github.run_number }}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "dist/warung-mama-fahri-${{ github.run_number }}.apk"
+
+      - name: Write artifact metadata
+        if: github.event_name != 'pull_request'
+        id: artifact
+        run: |
+          set -euo pipefail
+          APK="dist/warung-mama-fahri-${{ github.run_number }}.apk"
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          SIZE=$(du -h "$APK" | cut -f1)
+          {
+            echo "path=$APK"
+            echo "name=$(basename "$APK")"
+            echo "sha=$SHA"
+            echo "size=$SIZE"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK Release"
+            echo ""
+            echo "- File: $(basename "$APK")"
+            echo "- Ukuran: $SIZE"
+            echo "- SHA-256: $SHA"
+            echo "- Package: com.warungmamafahri.katalog"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: warung-mama-fahri-apk-${{ github.run_number }}
+          path: ${{ steps.artifact.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="${{ steps.artifact.outputs.path }}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Warung Mama Fahri $GITHUB_REF_NAME" \
+              --generate-notes
+          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
