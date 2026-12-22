@@ -28,7 +28,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     final provider = context.read<ProductProvider>();
     if (!provider.canWrite) {
       setState(() {
-        _error = 'Mode offline — tidak dapat menambah kategori.';
+        _error = 'Mode offline, tidak dapat menambah kategori.';
       });
       return;
     }
@@ -36,13 +36,13 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() {
-        _error = 'Nama kategori wajib diisi';
+        _error = 'Nama kategori wajib diisi.';
       });
       return;
     }
     if (name.length > 100) {
       setState(() {
-        _error = 'Nama kategori terlalu panjang (maks 100 karakter)';
+        _error = 'Nama kategori terlalu panjang (maks 100 karakter).';
       });
       return;
     }
@@ -136,222 +136,197 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     final canWrite = provider.canWrite;
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(title: const Text('Kelola Kategori')),
       body: SafeArea(
         child: Column(
           children: [
-            if (_busy)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                backgroundColor: AppColors.skySoft,
-                color: AppColors.sky,
-              ),
+            if (_busy) const LinearProgressIndicator(minHeight: 2),
             if (!canWrite)
               Container(
                 width: double.infinity,
                 color: AppColors.warningSoft,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                  horizontal: AppSpace.md,
                   vertical: 9,
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.wifi_off, size: 18, color: Color(0xFF92400E)),
+                    Icon(Icons.wifi_off, size: 17, color: AppColors.warning),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Mode offline — tambah dan hapus kategori dinonaktifkan',
+                        'Mode offline, tambah dan hapus kategori dinonaktifkan.',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF92400E),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.warning,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.md,
+                AppSpace.md,
+                AppSpace.md,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.border, width: 1),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Tambah Kategori Baru',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.skyDark,
-                      ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Tambah kategori baru',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 44,
                           child: TextField(
                             controller: _nameController,
                             enabled: canWrite && !_busy,
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _addCategory(),
+                            style: const TextStyle(fontSize: 14),
                             decoration: const InputDecoration(
                               hintText: 'Contoh: Sembako',
-                              prefixIcon: Icon(Icons.label_outline),
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          height: 48,
-                          child: FilledButton(
-                            onPressed: (canWrite && !_busy)
-                                ? _addCategory
-                                : null,
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
                               ),
                             ),
-                            child: const Text('Tambah'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          _error!,
-                          style: const TextStyle(
-                            color: AppColors.danger,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
+                      const SizedBox(width: AppSpace.xs),
+                      SizedBox(
+                        height: 44,
+                        child: FilledButton(
+                          onPressed: (canWrite && !_busy) ? _addCategory : null,
+                          child: const Text('Tambah'),
+                        ),
+                      ),
                     ],
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-              child: Row(
-                children: [
-                  Text(
-                    'Daftar Kategori (${categories.length})',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
                   ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerSoft,
+                        borderRadius: BorderRadius.circular(AppRadii.control),
+                      ),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(
+                          color: AppColors.danger,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
+            Container(
+              width: double.infinity,
+              color: AppColors.background,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                10,
+                AppSpace.md,
+                8,
+              ),
+              child: Text(
+                '${categories.length} kategori',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                                  ),
+              ),
+            ),
+            const Divider(height: 1),
             Expanded(
               child: categories.isEmpty
                   ? const Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 32),
+                        padding: EdgeInsets.symmetric(horizontal: AppSpace.xl),
                         child: Text(
                           'Belum ada kategori. Tambahkan kategori pertama di atas.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
+                            color: AppColors.textMuted,
+                            fontSize: 13.5,
                           ),
                         ),
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       itemCount: categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, __) => const Divider(
+                        height: 1,
+                        indent: AppSpace.md,
+                      ),
                       itemBuilder: (context, index) {
                         final category = categories[index];
                         final count =
                             provider.productCountForCategory(category);
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border),
+                        return ListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            AppSpace.md,
+                            4,
+                            AppSpace.xs,
+                            4,
                           ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.fromLTRB(
-                              14,
-                              2,
-                              8,
-                              2,
+                          title: Text(
+                            category,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimary,
                             ),
-                            leading: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: AppColors.skySoft,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.category_outlined,
-                                color: AppColors.skyDark,
-                                size: 20,
-                              ),
-                            ),
-                            title: Text(
-                              category,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            subtitle: Text(
-                              count == 0
-                                  ? 'Belum dipakai produk'
-                                  : '$count produk',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Hapus $category',
-                              onPressed: (canWrite && !_busy)
-                                  ? () => _confirmDelete(category, count)
-                                  : null,
-                              icon: Icon(
-                                Icons.delete_outline,
-                                color: (canWrite && !_busy)
-                                    ? AppColors.danger
-                                    : AppColors.textSecondary,
-                              ),
+                          ),
+                          subtitle: Text(
+                            count == 0
+                                ? 'Belum dipakai produk'
+                                : '$count produk',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.textMuted,
+                                                          ),
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Hapus $category',
+                            onPressed: (canWrite && !_busy)
+                                ? () => _confirmDelete(category, count)
+                                : null,
+                            icon: Icon(
+                              Icons.delete_outline,
+                              size: 20,
+                              color: (canWrite && !_busy)
+                                  ? AppColors.danger
+                                  : AppColors.borderStrong,
                             ),
                           ),
                         );

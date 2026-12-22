@@ -122,22 +122,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  int _columnsForWidth(double width) {
+    if (width < 600) return 2;
+    if (width < 960) return 3;
+    if (width < 1320) return 4;
+    return 5;
+  }
+
   @override
   Widget build(BuildContext context) {
     final canWrite = context.select<ProductProvider, bool>((p) => p.canWrite);
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
+        titleSpacing: AppSpace.md,
         title: const Text(
           AppConfig.appName,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: 'Tambah produk',
-            onPressed: canWrite ? () => _openForm() : null,
-            icon: const Icon(Icons.add_circle_outline),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Material(
+              color: canWrite ? AppColors.skySoft : AppColors.surfaceWell,
+              borderRadius: BorderRadius.circular(AppRadii.control),
+              clipBehavior: Clip.antiAlias,
+              child: IconButton(
+                tooltip: 'Tambah produk',
+                onPressed: canWrite ? () => _openForm() : null,
+                constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.add,
+                  size: 22,
+                  color: canWrite ? AppColors.skyDark : AppColors.textMuted,
+                ),
+              ),
+            ),
           ),
           IconButton(
             tooltip: 'Kelola kategori',
@@ -158,18 +179,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(
               children: [
                 if (provider.isSyncing)
-                  const LinearProgressIndicator(
-                    minHeight: 2,
-                    backgroundColor: AppColors.skySoft,
-                    color: AppColors.sky,
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  child: _buildSearchField(),
-                ),
-                _buildCategories(provider),
-                _buildInfoRow(provider),
+                  const LinearProgressIndicator(minHeight: 2),
+                _buildToolbar(provider),
                 _buildStatusBanner(provider),
+                _buildMetaRow(provider),
                 Expanded(child: _buildContent(provider)),
               ],
             ),
@@ -179,27 +192,79 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildToolbar(ProductProvider provider) {
+    final categories = provider.categories;
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 8,
-            offset: Offset(0, 2),
+        border: Border(
+          bottom: BorderSide(color: AppColors.border, width: 1),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.sm,
+        AppSpace.md,
+        AppSpace.sm,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: _buildSearchField()),
+              const SizedBox(width: AppSpace.xs),
+              _buildSortButton(provider),
+            ],
+          ),
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _CategoryChip(
+                  label: 'Semua',
+                  selected: provider.selectedCategory.isEmpty,
+                  onSelected: () => provider.setCategory(''),
+                ),
+                for (final category in categories)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: _CategoryChip(
+                      label: category,
+                      selected: provider.selectedCategory == category,
+                      onSelected: () => provider.setCategory(category),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return SizedBox(
+      height: 44,
       child: TextField(
         controller: _searchController,
         onChanged: _onSearchChanged,
         textInputAction: TextInputAction.search,
+        style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
         decoration: InputDecoration(
-          hintText: 'Cari produk...',
-          prefixIcon: const Icon(Icons.search, color: AppColors.skyDark),
+          hintText: 'Cari nama produk',
+          filled: true,
+          fillColor: AppColors.surfaceWell,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          prefixIcon: const Icon(
+            Icons.search,
+            size: 20,
+            color: AppColors.textMuted,
+          ),
           suffixIcon: ValueListenableBuilder<TextEditingValue>(
             valueListenable: _searchController,
             builder: (context, value, _) {
@@ -207,103 +272,114 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               return IconButton(
                 tooltip: 'Hapus pencarian',
                 onPressed: _clearSearch,
-                icon: const Icon(Icons.clear, color: AppColors.textSecondary),
+                icon: const Icon(
+                  Icons.close,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
               );
             },
           ),
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderSide: const BorderSide(color: AppColors.skyFocus, width: 1.5),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildCategories(ProductProvider provider) {
-    final categories = provider.categories;
-    return SizedBox(
-      height: 42,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          _CategoryChip(
-            label: 'Semua',
-            selected: provider.selectedCategory.isEmpty,
-            onSelected: () => provider.setCategory(''),
+  Widget _buildSortButton(ProductProvider provider) {
+    return Material(
+      color: AppColors.surfaceWell,
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      clipBehavior: Clip.antiAlias,
+      child: PopupMenuButton<SortMode>(
+        tooltip: 'Urutkan: ${sortModeLabel(provider.sortMode)}',
+        initialValue: provider.sortMode,
+        onSelected: provider.setSortMode,
+        constraints: const BoxConstraints(minWidth: 180),
+        icon: const Icon(
+          Icons.swap_vert,
+          size: 20,
+          color: AppColors.textPrimary,
+        ),
+        style: IconButton.styleFrom(
+          fixedSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.control),
           ),
-          for (final category in categories)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: _CategoryChip(
-                label: category,
-                selected: provider.selectedCategory == category,
-                onSelected: () => provider.setCategory(category),
+        ),
+        itemBuilder: (context) {
+          return [
+            for (final mode in SortMode.values)
+              PopupMenuItem<SortMode>(
+                value: mode,
+                child: Row(
+                  children: [
+                    if (mode == provider.sortMode)
+                      const Icon(
+                        Icons.check,
+                        size: 18,
+                        color: AppColors.skyDark,
+                      )
+                    else
+                      const SizedBox(width: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      sortModeLabel(mode),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: mode == provider.sortMode
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ];
+        },
       ),
     );
   }
 
-  Widget _buildInfoRow(ProductProvider provider) {
+  Widget _buildMetaRow(ProductProvider provider) {
     final countLabel = provider.visibleProducts == provider.totalProducts
         ? '${provider.totalProducts} produk'
         : '${provider.visibleProducts} dari ${provider.totalProducts} produk';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, 10, AppSpace.md, 8),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  countLabel,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _syncCaption(provider),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            countLabel,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+                          ),
           ),
-          PopupMenuButton<SortMode>(
-            tooltip: 'Urutkan: ${sortModeLabel(provider.sortMode)}',
-            initialValue: provider.sortMode,
-            onSelected: provider.setSortMode,
-            icon: const Icon(Icons.sort, color: AppColors.skyDark),
-            itemBuilder: (context) {
-              return [
-                for (final mode in SortMode.values)
-                  PopupMenuItem<SortMode>(
-                    value: mode,
-                    child: Row(
-                      children: [
-                        if (mode == provider.sortMode)
-                          const Icon(Icons.check, size: 18, color: AppColors.sky)
-                        else
-                          const SizedBox(width: 18),
-                        const SizedBox(width: 8),
-                        Text(sortModeLabel(mode)),
-                      ],
-                    ),
-                  ),
-              ];
-            },
+          const Spacer(),
+          Text(
+            _syncCaption(provider),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textMuted,
+                          ),
           ),
         ],
       ),
@@ -316,13 +392,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return 'Menyinkronkan...';
       case ConnectionStatus.online:
         final updated = provider.lastUpdated;
-        return updated == null
-            ? 'Online'
-            : 'Online • Sinkron ${formatClock(updated)}';
+        return updated == null ? 'Online' : 'Sinkron ${formatClock(updated)}';
       case ConnectionStatus.offline:
-        return 'Offline • memakai data tersimpan';
+        return 'Offline';
       case ConnectionStatus.serverError:
-        return 'Server bermasalah • memakai data tersimpan';
+        return 'Server bermasalah';
     }
   }
 
@@ -335,26 +409,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isServerError = provider.status == ConnectionStatus.serverError;
     final background =
         isServerError ? AppColors.dangerSoft : AppColors.warningSoft;
-    final foreground = isServerError
-        ? AppColors.danger
-        : const Color(0xFF92400E);
+    final foreground = isServerError ? AppColors.danger : AppColors.warning;
     final message = isServerError
-        ? 'Server bermasalah — menampilkan data tersimpan'
-        : 'Mode offline — menampilkan data tersimpan';
+        ? 'Server bermasalah, menampilkan data tersimpan.'
+        : 'Mode offline, menampilkan data tersimpan.';
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.md, 0),
+      padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: Row(
         children: [
           Icon(
             isServerError ? Icons.error_outline : Icons.wifi_off,
             color: foreground,
-            size: 20,
+            size: 18,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -363,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               style: TextStyle(
                 color: foreground,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -371,8 +443,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onPressed: provider.isSyncing ? null : () => provider.sync(),
             style: TextButton.styleFrom(
               foregroundColor: foreground,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 32),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(provider.isSyncing ? 'Mencoba...' : 'Coba lagi'),
@@ -386,7 +458,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (provider.totalProducts == 0) {
       if (provider.status == ConnectionStatus.connecting ||
           provider.isSyncing) {
-        return const _LoadingView();
+        return const _SkeletonGrid();
       }
       final offline = provider.status != ConnectionStatus.online;
       return RefreshIndicator(
@@ -397,8 +469,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           title: offline ? 'Tidak dapat memuat produk' : 'Belum ada produk',
           message: offline
               ? (provider.syncError ??
-                  'Periksa koneksi ke server lalu tarik untuk mencoba lagi.')
-              : 'Tekan ikon + di pojok kanan atas untuk membuat produk pertama.',
+                  'Periksa koneksi ke server lalu tarik layar untuk mencoba lagi.')
+              : 'Tekan ikon + di kanan atas untuk menambah produk pertama.',
           actionLabel: offline ? 'Coba lagi' : null,
           onAction: offline ? _refresh : null,
         ),
@@ -424,20 +496,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final crossAxisCount = width >= 1000
-              ? 5
-              : width >= 760
-                  ? 4
-                  : width >= 520
-                      ? 3
-                      : 2;
+          final crossAxisCount = _columnsForWidth(width);
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              2,
+              AppSpace.md,
+              AppSpace.lg,
+            ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
+              mainAxisSpacing: AppSpace.sm,
+              crossAxisSpacing: AppSpace.sm,
               childAspectRatio: width < 380 ? 0.68 : 0.72,
             ),
             itemCount: provider.products.length,
@@ -473,23 +544,21 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.sky : AppColors.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? AppColors.sky : AppColors.border,
-        ),
-      ),
+      color: selected ? AppColors.skyDark : AppColors.surfaceWell,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        customBorder: const StadiumBorder(),
         onTap: onSelected,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? Colors.white : AppColors.textPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? AppColors.white : AppColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -498,27 +567,80 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-class _LoadingView extends StatelessWidget {
-  const _LoadingView();
+class _SkeletonGrid extends StatelessWidget {
+  const _SkeletonGrid();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 32,
-            height: 32,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
-          SizedBox(height: 14),
-          Text(
-            'Memuat katalog...',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-        ],
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, 2, AppSpace.md, AppSpace.lg),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: AppSpace.sm,
+        crossAxisSpacing: AppSpace.sm,
+        childAspectRatio: 0.72,
       ),
+      itemCount: 6,
+      itemBuilder: (context, _) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(color: AppColors.border, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceWell,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(AppRadii.card - 1),
+                    ),
+                  ),
+                  child: SizedBox.expand(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 12,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceWell,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 14,
+                      width: 84,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceWell,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 10,
+                      width: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceWell,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -545,15 +667,15 @@ class _EmptyState extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 72,
-          height: 72,
-          decoration: const BoxDecoration(
-            color: AppColors.skySoft,
-            shape: BoxShape.circle,
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceWell,
+            borderRadius: BorderRadius.circular(AppRadii.card),
           ),
-          child: Icon(icon, color: AppColors.sky, size: 34),
+          child: Icon(icon, color: AppColors.textMuted, size: 26),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -568,9 +690,9 @@ class _EmptyState extends StatelessWidget {
           message,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 13.5,
             color: AppColors.textSecondary,
-            height: 1.35,
+            height: 1.4,
           ),
         ),
         if (actionLabel != null && onAction != null) ...[
@@ -587,7 +709,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
       child: _buildContent(),
     );
     if (!scrollable) return Center(child: content);

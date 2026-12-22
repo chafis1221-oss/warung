@@ -4,7 +4,7 @@ Aplikasi Android Flutter untuk katalog produk Warung Mama Fahri dengan fitur CRU
 lihat produk, cari, filter kategori, urutkan, tambah, edit, hapus, dan upload gambar.
 Tanpa login, tanpa panel admin terpisah, tanpa kalkulator.
 
-- Warna: biru langit (`#0EA5E9`)
+- Aksen: biru langit (`#0EA5E9`), permukaan putih netral
 - Package ID: `com.warungmamafahri.katalog`
 - Server default: `http://192.168.1.21:8089`
 - Cache offline: Hive
@@ -12,14 +12,14 @@ Tanpa login, tanpa panel admin terpisah, tanpa kalkulator.
 
 ## Fitur
 
-- Home: grid produk lazy, pencarian lokal dengan debounce, chip kategori, urutan nama/harga.
-- Cache-first: produk dari cache langsung tampil, sinkronisasi versi berjalan di background.
-- Online/offline: banner mode offline, data cache tetap terbaca, aksi tulis dinonaktifkan.
-- Detail produk: gambar, harga, kategori, waktu update, tombol Edit dan Hapus.
-- Form tambah/edit: validasi, format harga ribuan, pilih gambar kamera/galeri, preview.
-- Upload gambar: field multipart `gambar`, kompres client maks 1600 px, server resize 300x300 JPEG.
-- Sinkronisasi: cek `/api/products/version` saat mulai, resume, pull-to-refresh, dan tiap 60 detik saat foreground.
-- Pengaturan: ubah URL server, tes `/health`, reset ke default `192.168.1.21:8089`, hapus cache.
+- Katalog: kartu produk, pencarian tahan typo ringan, kategori, dan urutan nama atau harga.
+- Aksi cepat: ikon tambah di AppBar, ikon pensil pada produk, dan halaman tambah/hapus kategori.
+- Cache-first: katalog tampil dari cache sementara sinkronisasi berjalan.
+- Offline: produk tetap dapat dibaca, aksi perubahan dinonaktifkan.
+- Form produk: validasi, harga berformat ribuan, dan foto kamera atau galeri.
+- Gambar diunggah ke backend untuk diproses ke JPEG 300 × 300.
+- Sinkronisasi saat mulai, kembali ke foreground, pull-to-refresh, dan tiap 60 detik.
+- Pengaturan URL server, tes `/health`, reset alamat default, dan hapus cache.
 
 ## Kontrak API yang dipakai
 
@@ -28,6 +28,9 @@ Tanpa login, tanpa panel admin terpisah, tanpa kalkulator.
 | GET | `/health` | Tes koneksi |
 | GET | `/api/products/version` | Cek hash versi katalog |
 | GET | `/api/products` | Ambil semua produk (array) |
+| GET | `/api/categories` | Ambil daftar kategori |
+| POST | `/api/categories` | Tambah kategori `{nama}` |
+| DELETE | `/api/categories/:nama` | Hapus kategori dan kosongkan kategori pada produk terkait |
 | POST | `/api/products` | Tambah produk `{nama, harga, kategori}` |
 | PUT | `/api/products/:id` | Ubah produk `{nama, harga, kategori}` |
 | DELETE | `/api/products/:id` | Hapus produk |
@@ -58,7 +61,7 @@ Workflow ada di `.github/workflows/build-apk.yml`.
    git push origin v1.0.0
    ```
 
-Workflow akan menjalankan `flutter analyze`, `flutter test`, lalu build APK release universal.
+Workflow akan menjalankan `flutter analyze`, `flutter test`, lalu build APK release universal. Untuk kategori dan pencarian toleran typo, implementasinya ada di client; endpoint kelola kategori juga tersedia di backend.
 APK memakai debug signing jika release keystore belum diatur, sehingga tetap bisa di-install di HP.
 
 ### Signing release (opsional, untuk Play Store)

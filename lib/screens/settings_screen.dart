@@ -65,7 +65,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final healthOk = results[0];
     final synced = results[1];
-    final hasError = !synced;
     final String message;
     if (synced) {
       message = healthOk
@@ -83,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     setState(() {
       _busy = false;
-      _messageIsError = hasError;
+      _messageIsError = !synced;
       _message = message;
     });
   }
@@ -132,7 +131,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final online = provider.status == ConnectionStatus.online;
     setState(() {
       _busy = false;
-      _messageIsError = false;
       _message = online
           ? 'Cache dihapus dan katalog dimuat ulang dari server.'
           : 'Cache produk dihapus.';
@@ -152,10 +150,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  IconData _statusIcon(ConnectionStatus status) {
+    switch (status) {
+      case ConnectionStatus.connecting:
+        return Icons.sync;
+      case ConnectionStatus.online:
+        return Icons.check_circle_outline;
+      case ConnectionStatus.offline:
+        return Icons.wifi_off;
+      case ConnectionStatus.serverError:
+        return Icons.error_outline;
+    }
+  }
+
   Color _statusColor(ConnectionStatus status) {
     switch (status) {
       case ConnectionStatus.connecting:
-        return AppColors.sky;
+        return AppColors.skyDark;
       case ConnectionStatus.online:
         return AppColors.success;
       case ConnectionStatus.offline:
@@ -171,23 +182,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final statusColor = _statusColor(provider.status);
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(title: const Text('Pengaturan')),
       body: SafeArea(
         child: Column(
           children: [
-            if (_busy)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                backgroundColor: AppColors.skySoft,
-                color: AppColors.sky,
-              ),
+            if (_busy) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                padding: const EdgeInsets.only(bottom: AppSpace.lg),
                 children: [
-                  const _SectionTitle('Alamat Server'),
-                  const SizedBox(height: 8),
-                  _SectionCard(
+                  _SectionBlock(
+                    title: 'Alamat server',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -201,66 +207,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           decoration: const InputDecoration(
                             labelText: 'URL server',
                             hintText: AppConfig.defaultBaseUrl,
-                            prefixIcon: Icon(Icons.dns_outlined),
                           ),
                         ),
                         const SizedBox(height: 6),
                         const Text(
                           'Default: ${AppConfig.defaultBaseUrl}',
                           style: TextStyle(
-                            fontSize: 11.5,
-                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            color: AppColors.textMuted,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 46,
-                          child: FilledButton.icon(
-                            onPressed: _busy ? null : () => _saveAndTest(),
-                            icon: _busy
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.wifi_find_outlined),
-                            label: const Text('Simpan & Tes Koneksi'),
-                          ),
+                        const SizedBox(height: AppSpace.sm),
+                        FilledButton(
+                          onPressed: _busy ? null : () => _saveAndTest(),
+                          child: _busy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.white,
+                                  ),
+                                )
+                              : const Text('Simpan dan tes koneksi'),
                         ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
+                        const SizedBox(height: AppSpace.xs),
+                        OutlinedButton(
                           onPressed: _busy ? null : _resetDefault,
-                          icon: const Icon(Icons.restart_alt),
-                          label: const Text('Reset ke Default'),
+                          child: const Text('Reset ke default'),
                         ),
+                        if (_message != null) ...[
+                          const SizedBox(height: AppSpace.sm),
+                          _MessageBanner(
+                            message: _message!,
+                            isError: _messageIsError,
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  if (_message != null) ...[
-                    const SizedBox(height: 10),
-                    _MessageBanner(
-                      message: _message!,
-                      isError: _messageIsError,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  const _SectionTitle('Status Koneksi'),
-                  const SizedBox(height: 8),
-                  _SectionCard(
+                  const Divider(height: 1),
+                  _SectionBlock(
+                    title: 'Status koneksi',
                     child: Column(
                       children: [
                         Row(
                           children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                shape: BoxShape.circle,
-                              ),
+                            Icon(
+                              _statusIcon(provider.status),
+                              size: 19,
+                              color: statusColor,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -268,7 +264,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 _statusLabel(provider.status),
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: statusColor,
                                 ),
                               ),
@@ -281,15 +277,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                           ],
                         ),
-                        const Divider(height: 22),
+                        const SizedBox(height: 10),
+                        const Divider(height: 1),
                         _SettingRow(
                           label: 'Alamat aktif',
                           value: provider.serverUrl,
                         ),
+                        const Divider(height: 1),
                         _SettingRow(
                           label: 'Terakhir sinkron',
                           value: formatDateTime(provider.lastUpdated),
                         ),
+                        const Divider(height: 1),
                         _SettingRow(
                           label: 'Jumlah produk',
                           value: '${provider.totalProducts} produk',
@@ -297,39 +296,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const _SectionTitle('Cache Offline'),
-                  const SizedBox(height: 8),
-                  _SectionCard(
+                  const Divider(height: 1),
+                  _SectionBlock(
+                    title: 'Cache offline',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
-                          'Data produk disimpan di perangkat agar aplikasi '
-                          'terbuka cepat dan tetap bisa dibaca saat offline.',
+                          'Data produk disimpan di perangkat agar katalog tetap cepat dibuka dan bisa dibaca saat offline.',
                           style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.4,
+                            fontSize: 13,
+                            height: 1.45,
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
+                        const SizedBox(height: AppSpace.sm),
+                        OutlinedButton(
                           onPressed: _busy ? null : _clearCache,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.danger,
                             side: const BorderSide(color: AppColors.danger),
                           ),
-                          icon: const Icon(Icons.delete_sweep_outlined),
-                          label: const Text('Hapus Cache Produk'),
+                          child: const Text('Hapus cache produk'),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const _SectionTitle('Tentang Aplikasi'),
-                  const SizedBox(height: 8),
-                  const _SectionCard(
+                  const Divider(height: 1),
+                  const _SectionBlock(
+                    title: 'Tentang aplikasi',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -337,16 +332,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           AppConfig.appName,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        SizedBox(height: 2),
                         Text(
-                          'Versi ${AppConfig.version} • Katalog produk CRUD',
+                          'Versi ${AppConfig.version}',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                            fontSize: 12.5,
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],
@@ -362,53 +357,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class _SectionBlock extends StatelessWidget {
+  const _SectionBlock({required this.title, required this.child});
 
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.skyDark,
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.child});
-
+  final String title;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 10,
-            offset: Offset(0, 3),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.lg - 4,
+        AppSpace.md,
+        AppSpace.lg - 4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
           ),
+          const SizedBox(height: AppSpace.sm),
+          child,
         ],
       ),
-      child: child,
     );
   }
 }
 
 class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.label, required this.value});
+  const _SettingRow({
+    required this.label,
+    required this.value,
+  });
 
   final String label;
   final String value;
@@ -416,7 +403,7 @@ class _SettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -425,8 +412,8 @@ class _SettingRow extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
+                fontSize: 13,
+                color: AppColors.textMuted,
               ),
             ),
           ),
@@ -435,8 +422,8 @@ class _SettingRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -455,13 +442,13 @@ class _MessageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isError ? AppColors.dangerSoft : const Color(0xFFDCFCE7);
+    final background = isError ? AppColors.dangerSoft : AppColors.successSoft;
     final foreground = isError ? AppColors.danger : AppColors.success;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +456,7 @@ class _MessageBanner extends StatelessWidget {
           Icon(
             isError ? Icons.error_outline : Icons.check_circle_outline,
             color: foreground,
-            size: 20,
+            size: 18,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -478,7 +465,7 @@ class _MessageBanner extends StatelessWidget {
               style: TextStyle(
                 color: foreground,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 height: 1.35,
               ),
             ),

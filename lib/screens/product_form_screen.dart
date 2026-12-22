@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../models/product.dart';
@@ -95,6 +95,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   String? _validateKategori(String? value) {
     if ((value ?? '').trim().length > 100) return 'Kategori terlalu panjang';
     return null;
+  }
+
+  List<String> _categorySuggestions(ProductProvider provider) {
+    final typed = _kategoriController.text.trim().toLowerCase();
+    if (typed.isEmpty) return provider.categories;
+    return provider.categories
+        .where((category) => category.toLowerCase().contains(typed))
+        .toList();
   }
 
   Future<String> _uploadPickedImage(
@@ -201,11 +209,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = context.read<ProductProvider>().categories;
+    final provider = context.watch<ProductProvider>();
+    final categories = _categorySuggestions(provider);
 
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
+        backgroundColor: AppColors.surface,
         appBar: AppBar(
           title: Text(_isEdit ? 'Edit Produk' : 'Tambah Produk'),
         ),
@@ -214,25 +224,29 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.md,
+                AppSpace.md,
+                AppSpace.lg,
+              ),
               children: [
                 if (_error != null) ...[
                   _ErrorBanner(message: _error!),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                 ],
-                const _SectionLabel('Gambar Produk'),
-                const SizedBox(height: 8),
+                const _SectionLabel('Foto produk'),
+                const SizedBox(height: AppSpace.xs),
                 Container(
-                  height: 190,
+                  height: 184,
                   decoration: BoxDecoration(
-                    color: AppColors.skySoft,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+                    color: AppColors.surfaceWell,
+                    borderRadius: BorderRadius.circular(AppRadii.card),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _buildImagePreview(),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Row(
                   children: [
                     Expanded(
@@ -240,17 +254,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         onPressed: _saving
                             ? null
                             : () => _pickImage(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_outlined),
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
                         label: const Text('Kamera'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpace.xs),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _saving
                             ? null
                             : () => _pickImage(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_outlined),
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
                         label: const Text('Galeri'),
                       ),
                     ),
@@ -259,16 +273,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _isEdit && widget.product!.hasImage
-                      ? 'Pilih gambar baru untuk mengganti gambar lama. Maks 5 MB, JPG/PNG/WebP.'
-                      : 'Opsional. Maks 5 MB, JPG/PNG/WebP.',
+                      ? 'Pilih gambar baru untuk mengganti foto lama (maks 5 MB, JPG/PNG).'
+                      : 'Opsional, maks 5 MB (JPG/PNG).',
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    color: AppColors.textMuted,
                   ),
                 ),
-                const SizedBox(height: 18),
-                const _SectionLabel('Informasi Produk'),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.lg),
+                const Divider(height: 1),
+                const SizedBox(height: AppSpace.lg),
+                const _SectionLabel('Informasi produk'),
+                const SizedBox(height: AppSpace.sm),
                 TextFormField(
                   controller: _namaController,
                   enabled: !_saving,
@@ -277,11 +293,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Nama produk',
                     hintText: 'Contoh: Beras 5 kg',
-                    prefixIcon: Icon(Icons.label_outline),
                   ),
                   validator: _validateNama,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.sm),
                 TextFormField(
                   controller: _hargaController,
                   enabled: !_saving,
@@ -296,54 +311,59 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     labelText: 'Harga',
                     hintText: '9000',
                     prefixText: 'Rp ',
-                    prefixIcon: Icon(Icons.payments_outlined),
                   ),
                   validator: _validateHarga,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.sm),
                 TextFormField(
                   controller: _kategoriController,
                   enabled: !_saving,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() {}),
                   onFieldSubmitted: (_) => _submit(),
                   decoration: const InputDecoration(
                     labelText: 'Kategori (opsional)',
                     hintText: 'Contoh: Sembako',
-                    prefixIcon: Icon(Icons.category_outlined),
                   ),
                   validator: _validateKategori,
                 ),
                 if (categories.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final category in categories)
-                        ActionChip(
-                          label: Text(category),
-                          onPressed: _saving
-                              ? null
-                              : () {
-                                  _kategoriController.text = category;
-                                  _kategoriController.selection =
-                                      TextSelection.collapsed(
-                                        offset: category.length,
-                                      );
-                                },
-                        ),
-                    ],
+                  const SizedBox(height: AppSpace.sm),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _kategoriController,
+                    builder: (context, value, _) {
+                      final active = value.text.trim().toLowerCase();
+                      return Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final category in categories)
+                            _SuggestionChip(
+                              label: category,
+                              selected: active == category.toLowerCase(),
+                              onTap: _saving
+                                  ? null
+                                  : () {
+                                      _kategoriController.text = category;
+                                      _kategoriController.selection =
+                                          TextSelection.collapsed(
+                                            offset: category.length,
+                                          );
+                                    },
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
                 if (_isEdit) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.md),
                   const Text(
-                    'Perubahan data disimpan ke server. Gambar baru diunggah setelah data berhasil disimpan.',
+                    'Foto baru diunggah setelah perubahan data tersimpan.',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                      height: 1.35,
+                      fontSize: 12,
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -351,28 +371,42 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: SizedBox(
-              height: 50,
-              child: FilledButton.icon(
-                onPressed: _saving ? null : _submit,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.sm,
+                AppSpace.md,
+                AppSpace.sm,
+              ),
+              child: SizedBox(
+                height: 48,
+                child: FilledButton.icon(
+                  onPressed: _saving ? null : _submit,
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.white,
+                          ),
+                        )
+                      : Icon(
+                          _isEdit ? Icons.check : Icons.add,
+                          size: 19,
                         ),
-                      )
-                    : Icon(_isEdit ? Icons.save_outlined : Icons.add),
-                label: Text(
-                  _saving
-                      ? 'Menyimpan...'
-                      : (_isEdit ? 'Simpan Perubahan' : 'Simpan Produk'),
+                  label: Text(
+                    _saving
+                        ? 'Menyimpan...'
+                        : (_isEdit ? 'Simpan perubahan' : 'Simpan produk'),
+                  ),
                 ),
               ),
             ),
@@ -393,9 +427,44 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       text,
       style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.skyDark,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      ),
+    );
+  }
+}
+
+class _SuggestionChip extends StatelessWidget {
+  const _SuggestionChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.skySoft : AppColors.surfaceWell,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? AppColors.skyDark : AppColors.textSecondary,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -412,12 +481,12 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -425,7 +494,7 @@ class _ErrorBanner extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.danger,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -446,13 +515,13 @@ class _ImagePlaceholder extends StatelessWidget {
         children: [
           Icon(
             Icons.add_photo_alternate_outlined,
-            size: 38,
-            color: AppColors.sky,
+            size: 34,
+            color: AppColors.textMuted,
           ),
           SizedBox(height: 6),
           Text(
-            'Belum ada gambar',
-            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+            'Belum ada foto',
+            style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
           ),
         ],
       ),

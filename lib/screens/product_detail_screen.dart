@@ -79,7 +79,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         appBar: AppBar(title: const Text('Detail Produk')),
         body: const Center(
           child: Text(
-            'Produk tidak ditemukan',
+            'Produk tidak ditemukan.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
         ),
@@ -89,11 +89,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final canEdit = provider.canWrite;
 
     return Scaffold(
+      backgroundColor: AppColors.surface,
       appBar: AppBar(title: const Text('Detail Produk')),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: AppSpace.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -101,27 +102,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 aspectRatio: 1,
                 child: ProductImage(product: product, memCacheWidth: 900),
               ),
+              const Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (product.kategori.trim().isNotEmpty) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                          horizontal: 9,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.skySoft,
-                          borderRadius: BorderRadius.circular(999),
+                          color: AppColors.surfaceWell,
+                          borderRadius: BorderRadius.circular(AppRadii.badge),
                         ),
                         child: Text(
                           product.kategori,
                           style: const TextStyle(
-                            color: AppColors.skyDark,
+                            color: AppColors.textSecondary,
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -131,41 +133,44 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       product.nama,
                       style: const TextStyle(
                         fontSize: 22,
-                        height: 1.25,
+                        height: 1.22,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       product.hargaFormatted,
                       style: const TextStyle(
                         fontSize: 24,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.skyDark,
-                      ),
+                                              ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     const Divider(height: 1),
                     _InfoRow(
-                      icon: Icons.category_outlined,
                       label: 'Kategori',
                       value: product.kategori.trim().isEmpty
-                          ? '-'
+                          ? 'Tanpa kategori'
                           : product.kategori,
                     ),
+                    const Divider(height: 1),
                     _InfoRow(
-                      icon: Icons.tag,
-                      label: 'ID Produk',
+                      label: 'ID produk',
                       value: '#${product.id}',
+                      tabular: true,
                     ),
+                    const Divider(height: 1),
                     _InfoRow(
-                      icon: Icons.schedule,
-                      label: 'Terakhir diperbarui',
+                      label: 'Diperbarui',
                       value: formatDateTime(
                         product.updatedAt ?? product.createdAt,
                       ),
+                      tabular: true,
                     ),
+                    const Divider(height: 1),
                   ],
                 ),
               ),
@@ -173,59 +178,69 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!canEdit)
-            Container(
-              width: double.infinity,
-              color: AppColors.warningSoft,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: const Text(
-                'Mode offline — edit dan hapus dinonaktifkan',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF92400E),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!canEdit)
+              Container(
+                width: double.infinity,
+                color: AppColors.warningSoft,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.md,
+                  vertical: 8,
+                ),
+                child: const Text(
+                  'Mode offline, edit dan hapus dinonaktifkan.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.warning,
+                  ),
+                ),
+              ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.md,
+                  AppSpace.sm,
+                  AppSpace.md,
+                  AppSpace.sm,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: canEdit ? () => _edit(product) : null,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: canEdit ? () => _delete(product) : null,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.danger,
+                          side: BorderSide(
+                            color: canEdit ? AppColors.danger : AppColors.border,
+                          ),
+                        ),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Hapus'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canEdit ? () => _edit(product) : null,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: canEdit ? () => _delete(product) : null,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        side: BorderSide(
-                          color: canEdit ? AppColors.danger : AppColors.border,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -233,31 +248,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _InfoRow extends StatelessWidget {
   const _InfoRow({
-    required this.icon,
     required this.label,
     required this.value,
+    this.tabular = false,
   });
 
-  final IconData icon;
   final String label;
   final String value;
+  final bool tabular;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 19, color: AppColors.skyDark),
-          const SizedBox(width: 10),
           SizedBox(
-            width: 130,
+            width: 112,
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                color: AppColors.textMuted,
               ),
             ),
           ),
@@ -265,11 +278,11 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
-              ),
+                              ),
             ),
           ),
         ],

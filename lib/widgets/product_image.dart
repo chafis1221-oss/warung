@@ -55,9 +55,9 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.skySoft,
+      color: AppColors.surfaceWell,
       alignment: Alignment.center,
-      child: Icon(icon, color: AppColors.sky, size: 32),
+      child: Icon(icon, color: AppColors.borderStrong, size: 28),
     );
   }
 }
