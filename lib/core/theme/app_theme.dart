@@ -20,142 +20,130 @@ class AppTheme {
       outlineVariant: AppColors.surfaceWell,
     );
 
+    final controlShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadii.control),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: AppColors.transparent,
           statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.light,
         ),
-        shape: Border(
+        shape: const Border(
           bottom: BorderSide(color: AppColors.border, width: 1),
         ),
-        iconTheme: IconThemeData(color: AppColors.textPrimary, size: 22),
-        actionsIconTheme: IconThemeData(color: AppColors.textPrimary, size: 22),
-        titleTextStyle: TextStyle(
+        iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
+        actionsIconTheme:
+            const IconThemeData(color: AppColors.textPrimary, size: 22),
+        titleTextStyle: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
           color: AppColors.textPrimary,
         ),
       ),
-      inputDecorationTheme: const InputDecorationThemeData(
+      inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surface,
-        hintStyle: TextStyle(
+        hintStyle: const TextStyle(
           color: AppColors.textMuted,
           fontSize: 14,
           fontWeight: FontWeight.w400,
         ),
-        labelStyle: TextStyle(
+        labelStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
-        floatingLabelStyle: TextStyle(
+        floatingLabelStyle: const TextStyle(
           color: AppColors.skyDark,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
-        contentPadding: EdgeInsets.symmetric(
+        contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
-        border: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.borderStrong, width: 1),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.borderStrong, width: 1),
         ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.borderStrong, width: 1),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.borderStrong, width: 1),
         ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.skyFocus, width: 1.5),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.skyFocus, width: 1.5),
         ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.danger, width: 1),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.danger, width: 1.5),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
         ),
-        disabledBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          borderSide: BorderSide(color: AppColors.border, width: 1),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderSide: const BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: const WidgetStatePropertyAll(AppColors.skyDark),
-          foregroundColor: const WidgetStatePropertyAll(AppColors.white),
-          disabledBackgroundColor: const WidgetStatePropertyAll(AppColors.surfaceWell),
-          disabledForegroundColor: const WidgetStatePropertyAll(AppColors.textMuted),
-          elevation: const WidgetStatePropertyAll(0),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadii.control),
-            ),
-          ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.skyDark,
+          foregroundColor: AppColors.white,
+          disabledBackgroundColor: AppColors.surfaceWell,
+          disabledForegroundColor: AppColors.textMuted,
+          elevation: 0,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: controlShape,
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
-          disabledForegroundColor: const WidgetStatePropertyAll(AppColors.textMuted),
-          side: const WidgetStatePropertyAll(
-            BorderSide(color: AppColors.borderStrong, width: 1),
-          ),
-          elevation: const WidgetStatePropertyAll(0),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadii.control),
-            ),
-          ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textPrimary,
+          disabledForegroundColor: AppColors.textMuted,
+          side: const BorderSide(color: AppColors.borderStrong, width: 1),
+          elevation: 0,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: controlShape,
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: const WidgetStatePropertyAll(AppColors.skyDark),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadii.control),
-            ),
-          ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.skyDark,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: controlShape,
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
@@ -174,7 +162,7 @@ class AppTheme {
           color: AppColors.textSecondary,
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.textPrimary,
         contentTextStyle: const TextStyle(
@@ -196,7 +184,7 @@ class AppTheme {
         color: AppColors.sky,
         linearTrackColor: AppColors.skySoft,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 2,

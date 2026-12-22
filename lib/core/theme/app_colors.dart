@@ -8,6 +8,7 @@ class AppColors {
   static const Color skyFocus = Color(0xFF0369A1);
 
   static const Color background = Color(0xFFF7F9FB);
+  static const Color surface = Color(0xFFFFFFFF);
   static const Color white = Color(0xFFFFFFFF);
   static const Color transparent = Color(0x00000000);
   static const Color surfaceWell = Color(0xFFEEF2F6);
