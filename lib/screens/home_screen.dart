@@ -7,6 +7,7 @@ import '../models/product.dart';
 import '../providers/product_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/product_card.dart';
+import 'category_management_screen.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
 import 'settings_screen.dart';
@@ -115,17 +116,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openCategories() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const CategoryManagementScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canWrite = context.select<ProductProvider, bool>((p) => p.canWrite);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConfig.appName),
+        titleSpacing: 16,
+        title: const Text(
+          AppConfig.appName,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          IconButton(
+            tooltip: 'Tambah produk',
+            onPressed: canWrite ? () => _openForm() : null,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+          IconButton(
+            tooltip: 'Kelola kategori',
+            onPressed: _openCategories,
+            icon: const Icon(Icons.category_outlined),
+          ),
           IconButton(
             tooltip: 'Pengaturan',
             onPressed: _openSettings,
             icon: const Icon(Icons.settings_outlined),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Consumer<ProductProvider>(
@@ -149,19 +173,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Expanded(child: _buildContent(provider)),
               ],
             ),
-          );
-        },
-      ),
-      floatingActionButton: Consumer<ProductProvider>(
-        builder: (context, provider, _) {
-          final enabled = provider.canWrite;
-          return FloatingActionButton.extended(
-            onPressed: enabled ? () => _openForm() : null,
-            backgroundColor:
-                enabled ? AppColors.sky : AppColors.textSecondary,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah'),
           );
         },
       ),
@@ -387,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           message: offline
               ? (provider.syncError ??
                   'Periksa koneksi ke server lalu tarik untuk mencoba lagi.')
-              : 'Tekan tombol Tambah untuk membuat produk pertama.',
+              : 'Tekan ikon + di pojok kanan atas untuk membuat produk pertama.',
           actionLabel: offline ? 'Coba lagi' : null,
           onAction: offline ? _refresh : null,
         ),
@@ -422,12 +433,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       : 2;
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: width < 380 ? 0.70 : 0.74,
+              childAspectRatio: width < 380 ? 0.68 : 0.72,
             ),
             itemCount: provider.products.length,
             itemBuilder: (context, index) {
@@ -436,6 +447,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 key: ValueKey(product.id),
                 product: product,
                 onTap: () => _openDetail(product),
+                onQuickEdit: provider.canWrite
+                    ? () => _openForm(product: product)
+                    : null,
               );
             },
           );
@@ -473,8 +487,8 @@ class _CategoryChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? Colors.white : AppColors.textPrimary,
             ),
           ),

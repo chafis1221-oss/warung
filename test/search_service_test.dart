@@ -35,6 +35,25 @@ void main() {
       expect(result.map((p) => p.id), [1]);
     });
 
+    test('toleransi salah ketik ringan untuk token panjang', () {
+      final result = SearchService.search('beras pandan wangy', products);
+      expect(result.map((p) => p.id), [1]);
+    });
+
+    test('toleransi transposisi huruf', () {
+      final result = SearchService.search('kpoi', products);
+      expect(result.map((p) => p.id), [4]);
+    });
+
+    test('query 2 huruf yang salah tidak dicocokkan sembarangan', () {
+      expect(SearchService.search('zz', products), isEmpty);
+    });
+
+    test('toleransi salah ketik di awal kata panjang', () {
+      final result = SearchService.search('mynyak', products);
+      expect(result.map((p) => p.id), [2]);
+    });
+
     test('tidak ada hasil untuk kata yang tidak cocok', () {
       expect(SearchService.search('sepatu', products), isEmpty);
     });

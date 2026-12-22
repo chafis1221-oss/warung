@@ -31,6 +31,7 @@ class ProductProvider extends ChangeNotifier {
 
   List<Product> _products = [];
   List<Product> _filteredProducts = [];
+  List<String> _categories = [];
   String _searchQuery = '';
   String _selectedCategory = '';
   SortMode _sortMode = SortMode.nameAsc;
@@ -55,6 +56,13 @@ class ProductProvider extends ChangeNotifier {
   List<Product> get products => _filteredProducts;
   List<Product> get allProducts => List.unmodifiable(_products);
   List<String> get categories => _buildCategories();
+
+  int productCountForCategory(String category) {
+    final target = category.trim().toLowerCase();
+    return _products
+        .where((product) => product.kategori.trim().toLowerCase() == target)
+        .length;
+  }
   SortMode get sortMode => _sortMode;
   ConnectionStatus get status => _status;
   bool get isSyncing => _isSyncing;
@@ -74,26 +82,34 @@ class ProductProvider extends ChangeNotifier {
       return;
     }
     _products = CacheService.loadProducts();
+    _categories = CacheService.loadCategories();
     _hasSnapshot = CacheService.hasCatalogSnapshot();
     _versionHash = CacheService.loadVersionHash() ?? '';
     _lastUpdated = CacheService.loadLastUpdated();
     _applyFilters();
   }
 
-  List<String> _buildCategories() {
-    final unique = <String>{};
-    for (final product in _products) {
-      final category = product.kategori.trim();
-      if (category.isNotEmpty) unique.add(category);
+  List<String> _mergeCategories(Iterable<String> serverCategories) {
+    final byLower = <String, String>{};
+    for (final raw in serverCategories) {
+      final value = raw.trim();
+      if (value.isNotEmpty) byLower.putIfAbsent(value.toLowerCase(), () => value);
     }
-    final list = unique.toList()
+    for (final product in _products) {
+      final value = product.kategori.trim();
+      if (value.isNotEmpty) byLower.putIfAbsent(value.toLowerCase(), () => value);
+    }
+    final list = byLower.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return list;
   }
 
+  List<String> _buildCategories() => _mergeCategories(_categories);
+
   void _validateSelectedCategory() {
     if (_selectedCategory.isEmpty) return;
-    final exists = _products.any((p) => p.kategori == _selectedCategory);
+    final target = _selectedCategory.toLowerCase();
+    final exists = _buildCategories().any((c) => c.toLowerCase() == target);
     if (!exists) _selectedCategory = '';
   }
 
@@ -193,7 +209,14 @@ class ProductProvider extends ChangeNotifier {
 
       if (newHash != _versionHash || !_hasSnapshot) {
         final fresh = await api.fetchProducts();
+        List<String> freshCategories = _categories;
+        try {
+          freshCategories = await api.fetchCategories();
+        } catch (_) {
+          freshCategories = _mergeCategories(const []);
+        }
         _products = fresh;
+        _categories = _mergeCategories(freshCategories);
         _versionHash = newHash;
         _hasSnapshot = true;
         _validateSelectedCategory();
@@ -205,6 +228,7 @@ class ProductProvider extends ChangeNotifier {
       _status = ConnectionStatus.online;
       _syncError = null;
       await CacheService.saveProducts(_products, now);
+      await CacheService.saveCategories(_categories);
       await CacheService.saveVersionHash(_versionHash);
     } on ApiException catch (error) {
       _status = (error.statusCode != null && error.statusCode! >= 500)
@@ -236,11 +260,54 @@ class ProductProvider extends ChangeNotifier {
     _syncError = null;
     _lastUpdated = DateTime.now();
     _hasSnapshot = true;
+    _categories = _buildCategories();
     _validateSelectedCategory();
     _applyFilters();
     notifyListeners();
     await CacheService.saveProducts(_products, _lastUpdated);
+    await CacheService.saveCategories(_categories);
     await CacheService.saveLastUpdated(_lastUpdated);
+  }
+
+  Future<String> createCategory(String rawName) {
+    return _enqueue(() async {
+      try {
+        final name = rawName.trim();
+        final created = await api.createCategory(name);
+        _categories = _mergeCategories([..._categories, created]);
+        await _persistAfterMutation();
+        return created;
+      } on ApiException catch (error) {
+        _markWriteFailure(error);
+        rethrow;
+      }
+    });
+  }
+
+  Future<int> deleteCategory(String nama) {
+    return _enqueue(() async {
+      try {
+        final cleared = await api.deleteCategory(nama);
+        final target = nama.trim().toLowerCase();
+        _categories = _categories
+            .where((category) => category.trim().toLowerCase() != target)
+            .toList();
+        _products = _products.map((product) {
+          if (product.kategori.trim().toLowerCase() == target) {
+            return product.copyWith(kategori: '', updatedAt: DateTime.now());
+          }
+          return product;
+        }).toList();
+        if (_selectedCategory.trim().toLowerCase() == target) {
+          _selectedCategory = '';
+        }
+        await _persistAfterMutation();
+        return cleared;
+      } on ApiException catch (error) {
+        _markWriteFailure(error);
+        rethrow;
+      }
+    });
   }
 
   Future<Product> createProduct(Product input) {
@@ -333,6 +400,7 @@ class ProductProvider extends ChangeNotifier {
       await CacheService.clearCatalog();
       _products = [];
       _filteredProducts = [];
+      _categories = [];
       _searchQuery = '';
       _selectedCategory = '';
       _versionHash = '';

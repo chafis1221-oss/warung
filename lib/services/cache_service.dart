@@ -107,10 +107,32 @@ class CacheService {
     } catch (_) {}
   }
 
+  static List<String> loadCategories() {
+    if (!isReady) return [];
+    try {
+      final raw = _box.get('categories');
+      if (raw is! List) return [];
+      return raw
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveCategories(List<String> categories) async {
+    if (!isReady) return;
+    try {
+      await _box.put('categories', categories);
+    } catch (_) {}
+  }
+
   static Future<void> clearCatalog() async {
     if (!isReady) return;
     try {
       await _box.delete('products');
+      await _box.delete('categories');
       await _box.delete('version_hash');
       await _box.delete('last_updated');
     } catch (_) {}

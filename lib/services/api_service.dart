@@ -97,6 +97,68 @@ class ApiService {
     });
   }
 
+  Future<List<String>> fetchCategories() {
+    return _withErrors(() async {
+      final response = await _client
+          .get(_uri('/api/categories'))
+          .timeout(AppConfig.requestTimeout);
+      if (response.statusCode != 200) {
+        throw _errorFromBody(response.statusCode, _body(response));
+      }
+      final decoded = json.decode(_body(response));
+      if (decoded is! List) {
+        throw const ApiException('Respons kategori tidak valid');
+      }
+      return decoded
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+    });
+  }
+
+  Future<String> createCategory(String nama) {
+    return _withErrors(() async {
+      final response = await _client
+          .post(
+            _uri('/api/categories'),
+            headers: _jsonHeaders,
+            body: json.encode({'nama': nama}),
+          )
+          .timeout(AppConfig.requestTimeout);
+      if (response.statusCode == 201) {
+        final map = _decodeMap(response);
+        return map['nama']?.toString().trim() ?? nama.trim();
+      }
+      throw _errorFromBody(
+        response.statusCode,
+        _body(response),
+        'Gagal menambah kategori',
+      );
+    });
+  }
+
+  Future<int> deleteCategory(String nama) {
+    return _withErrors(() async {
+      final response = await _client
+          .delete(_uri('/api/categories/${Uri.encodeComponent(nama)}'))
+          .timeout(AppConfig.requestTimeout);
+      if (response.statusCode == 200) {
+        final body = _body(response).trim();
+        if (body.isEmpty) return 0;
+        final decoded = json.decode(body);
+        if (decoded is Map && decoded['cleared_products'] is num) {
+          return (decoded['cleared_products'] as num).toInt();
+        }
+        return 0;
+      }
+      throw _errorFromBody(
+        response.statusCode,
+        _body(response),
+        'Gagal menghapus kategori',
+      );
+    });
+  }
+
   Future<Product> createProduct(Product product) {
     return _withErrors(() async {
       final response = await _client
