@@ -121,6 +121,7 @@ git push origin v1.0.1
 ```
 
 Workflow akan membuat atau memperbarui GitHub Release untuk tag tersebut dan melampirkan APK.
+Nama versi APK mengikuti tag rilis, misalnya tag `v1.0.1` menghasilkan `versionName` `1.0.1`.
 Release terbaru dapat dilihat di halaman [Releases](https://github.com/chafis1221-oss/warung/releases).
 
 ### Signing release

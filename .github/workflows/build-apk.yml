@@ -104,8 +104,12 @@ jobs:
           else
             echo "Release keystore belum diatur; APK release memakai debug signing."
           fi
+          BUILD_NAME="1.0.0"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            BUILD_NAME="${GITHUB_REF_NAME#v}"
+          fi
           flutter build apk --release \
-            --build-name=1.0.0 \
+            --build-name="$BUILD_NAME" \
             --build-number="${{ github.run_number }}"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk \
