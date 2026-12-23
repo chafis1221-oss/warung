@@ -92,18 +92,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     return null;
   }
 
-  String? _validateKategori(String? value) {
-    if ((value ?? '').trim().length > 100) return 'Kategori terlalu panjang';
-    return null;
-  }
-
-  List<String> _categorySuggestions(ProductProvider provider) {
-    final typed = _kategoriController.text.trim().toLowerCase();
-    if (typed.isEmpty) return provider.categories;
-    return provider.categories
-        .where((category) => category.toLowerCase().contains(typed))
-        .toList();
-  }
+  List<String> _categorySuggestions(ProductProvider provider) =>
+      provider.categories;
 
   Future<String> _uploadPickedImage(
     ProductProvider provider,
@@ -315,48 +305,45 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   validator: _validateHarga,
                 ),
                 const SizedBox(height: AppSpace.sm),
-                TextFormField(
-                  controller: _kategoriController,
-                  enabled: !_saving,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  onChanged: (_) => setState(() {}),
-                  onFieldSubmitted: (_) => _submit(),
+                InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Kategori (opsional)',
-                    hintText: 'Contoh: Sembako',
+                    contentPadding: EdgeInsets.fromLTRB(12, 14, 12, 12),
                   ),
-                  validator: _validateKategori,
+                  child: categories.isEmpty
+                      ? const Text(
+                          'Belum ada kategori',
+                          style: TextStyle(color: AppColors.textMuted),
+                        )
+                      : Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final category in categories)
+                              _SuggestionChip(
+                                label: category,
+                                selected: _kategoriController.text
+                                        .trim()
+                                        .toLowerCase() ==
+                                    category.toLowerCase(),
+                                onTap: _saving
+                                    ? null
+                                    : () {
+                                        final selected = _kategoriController
+                                                .text
+                                                .trim()
+                                                .toLowerCase() ==
+                                            category.toLowerCase();
+                                        setState(() {
+                                          _kategoriController.text =
+                                              selected ? '' : category;
+                                        });
+                                      },
+                              ),
+                          ],
+                        ),
                 ),
-                if (categories.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.sm),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _kategoriController,
-                    builder: (context, value, _) {
-                      final active = value.text.trim().toLowerCase();
-                      return Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final category in categories)
-                            _SuggestionChip(
-                              label: category,
-                              selected: active == category.toLowerCase(),
-                              onTap: _saving
-                                  ? null
-                                  : () {
-                                      _kategoriController.text = category;
-                                      _kategoriController.selection =
-                                          TextSelection.collapsed(
-                                            offset: category.length,
-                                          );
-                                    },
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+
                 if (_isEdit) ...[
                   const SizedBox(height: AppSpace.md),
                   const Text(

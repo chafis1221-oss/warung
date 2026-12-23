@@ -122,11 +122,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  int _columnsForWidth(double width) {
-    if (width < 600) return 2;
-    if (width < 960) return 3;
-    if (width < 1320) return 4;
-    return 5;
+  int _columnsForWidth(double width, int preference) {
+    if (width < 600) return preference.clamp(2, 4);
+    final maximum = width < 960 ? 3 : 4;
+    return preference.clamp(2, maximum);
   }
 
   @override
@@ -496,7 +495,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final crossAxisCount = _columnsForWidth(width);
+          final crossAxisCount = _columnsForWidth(width, provider.productColumns);
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(

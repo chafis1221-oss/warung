@@ -298,6 +298,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   _SectionBlock(
+                    title: 'Tampilan katalog',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Produk per baris',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.sm),
+                        SegmentedButton<int>(
+                          segments: const [
+                            ButtonSegment<int>(value: 2, label: Text('2')),
+                            ButtonSegment<int>(value: 3, label: Text('3')),
+                            ButtonSegment<int>(value: 4, label: Text('4')),
+                          ],
+                          selected: {provider.productColumns},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (selection) {
+                            if (selection.isNotEmpty) {
+                              provider.setProductColumns(selection.first);
+                            }
+                          },
+                          style: ButtonStyle(
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.control),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  _SectionBlock(
                     title: 'Cache offline',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -36,24 +36,36 @@ class ProductCard extends StatelessWidget {
                   ProductImage(product: product, memCacheWidth: 420),
                   if (onQuickEdit != null)
                     Positioned(
-                      top: 6,
-                      right: 6,
+                      top: 2,
+                      right: 2,
                       child: Material(
-                        color: AppColors.scrimLight,
-                        shape: const CircleBorder(
-                          side: BorderSide(color: AppColors.border, width: 1),
-                        ),
+                        color: AppColors.transparent,
+                        shape: const CircleBorder(),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
                           onTap: onQuickEdit,
                           customBorder: const CircleBorder(),
-                          child: const SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: Icon(
-                              Icons.edit_outlined,
-                              size: 16,
-                              color: AppColors.textPrimary,
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Center(
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: AppColors.scrimLight,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.border,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 16,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
                             ),
                           ),
                         ),

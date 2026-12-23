@@ -35,6 +35,7 @@ class ProductProvider extends ChangeNotifier {
   String _searchQuery = '';
   String _selectedCategory = '';
   SortMode _sortMode = SortMode.nameAsc;
+  int _productColumns = AppConfig.defaultProductColumns;
   ConnectionStatus _status = ConnectionStatus.connecting;
   bool _isSyncing = false;
   bool _hasSnapshot = false;
@@ -56,6 +57,7 @@ class ProductProvider extends ChangeNotifier {
   List<Product> get products => _filteredProducts;
   List<Product> get allProducts => List.unmodifiable(_products);
   List<String> get categories => _buildCategories();
+  int get productColumns => _productColumns;
 
   int productCountForCategory(String category) {
     final target = category.trim().toLowerCase();
@@ -83,6 +85,7 @@ class ProductProvider extends ChangeNotifier {
     }
     _products = CacheService.loadProducts();
     _categories = CacheService.loadCategories();
+    _productColumns = CacheService.loadProductColumns();
     _hasSnapshot = CacheService.hasCatalogSnapshot();
     _versionHash = CacheService.loadVersionHash() ?? '';
     _lastUpdated = CacheService.loadLastUpdated();
@@ -163,6 +166,14 @@ class ProductProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setProductColumns(int columns) async {
+    if (columns != 2 && columns != 3 && columns != 4) return;
+    if (_productColumns == columns) return;
+    _productColumns = columns;
+    notifyListeners();
+    await CacheService.saveProductColumns(columns);
+  }
+
   void resetFilters() {
     _searchQuery = '';
     _selectedCategory = '';
@@ -208,15 +219,14 @@ class ProductProvider extends ChangeNotifier {
       }
 
       if (newHash != _versionHash || !_hasSnapshot) {
-        final fresh = await api.fetchProducts();
-        List<String> freshCategories = _categories;
-        try {
-          freshCategories = await api.fetchCategories();
-        } catch (_) {
-          freshCategories = _mergeCategories(const []);
-        }
+        final results = await Future.wait<dynamic>(
+          [api.fetchProducts(), _fetchCategoriesSafely()],
+          eagerError: true,
+        );
+        final fresh = results[0] as List<Product>;
+        final freshCategories = _mergeCategories(results[1] as List<String>);
         _products = fresh;
-        _categories = _mergeCategories(freshCategories);
+        _categories = freshCategories;
         _versionHash = newHash;
         _hasSnapshot = true;
         _validateSelectedCategory();
@@ -243,6 +253,14 @@ class ProductProvider extends ChangeNotifier {
       notifyListeners();
     }
     return _status == ConnectionStatus.online;
+  }
+
+  Future<List<String>> _fetchCategoriesSafely() async {
+    try {
+      return await api.fetchCategories();
+    } catch (_) {
+      return const <String>[];
+    }
   }
 
   void _markWriteFailure(ApiException error) {

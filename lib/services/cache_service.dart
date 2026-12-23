@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:hive/hive.dart';
+import '../core/config/app_config.dart';
 import '../models/product.dart';
 
 class CacheService {
@@ -104,6 +105,24 @@ class CacheService {
     if (!isReady) return;
     try {
       await _box.put('server_url', value);
+    } catch (_) {}
+  }
+
+  static int loadProductColumns() {
+    if (!isReady) return AppConfig.defaultProductColumns;
+    try {
+      final value = _box.get(AppConfig.productColumnsKey);
+      if (value is int && (value == 2 || value == 3 || value == 4)) {
+        return value;
+      }
+    } catch (_) {}
+    return AppConfig.defaultProductColumns;
+  }
+
+  static Future<void> saveProductColumns(int value) async {
+    if (!isReady || (value != 2 && value != 3 && value != 4)) return;
+    try {
+      await _box.put(AppConfig.productColumnsKey, value);
     } catch (_) {}
   }
 
