@@ -315,7 +315,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           segments: const [
                             ButtonSegment<int>(value: 2, label: Text('2')),
                             ButtonSegment<int>(value: 3, label: Text('3')),
-                            ButtonSegment<int>(value: 4, label: Text('4')),
                           ],
                           selected: {provider.productColumns},
                           showSelectedIcon: false,

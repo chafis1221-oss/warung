@@ -112,7 +112,7 @@ class CacheService {
     if (!isReady) return AppConfig.defaultProductColumns;
     try {
       final value = _box.get(AppConfig.productColumnsKey);
-      if (value is int && (value == 2 || value == 3 || value == 4)) {
+      if (value is int && (value == 2 || value == 3)) {
         return value;
       }
     } catch (_) {}
@@ -120,7 +120,7 @@ class CacheService {
   }
 
   static Future<void> saveProductColumns(int value) async {
-    if (!isReady || (value != 2 && value != 3 && value != 4)) return;
+    if (!isReady || (value != 2 && value != 3)) return;
     try {
       await _box.put(AppConfig.productColumnsKey, value);
     } catch (_) {}

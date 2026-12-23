@@ -167,7 +167,7 @@ class ProductProvider extends ChangeNotifier {
   }
 
   Future<void> setProductColumns(int columns) async {
-    if (columns != 2 && columns != 3 && columns != 4) return;
+    if (columns != 2 && columns != 3) return;
     if (_productColumns == columns) return;
     _productColumns = columns;
     notifyListeners();

@@ -122,11 +122,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  int _columnsForWidth(double width, int preference) {
-    if (width < 600) return preference.clamp(2, 4);
-    final maximum = width < 960 ? 3 : 4;
-    return preference.clamp(2, maximum);
-  }
+  int _columnsForWidth(int preference) => preference.clamp(2, 3);
 
   @override
   Widget build(BuildContext context) {
@@ -359,16 +355,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : '${provider.visibleProducts} dari ${provider.totalProducts} produk';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.md, 10, AppSpace.md, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, 8, AppSpace.md, 4),
       child: Row(
         children: [
           Text(
             countLabel,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
-                          ),
+            ),
           ),
           const Spacer(),
           Text(
@@ -495,7 +491,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final crossAxisCount = _columnsForWidth(width, provider.productColumns);
+          final crossAxisCount = _columnsForWidth(provider.productColumns);
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(

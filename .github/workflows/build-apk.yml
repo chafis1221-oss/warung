@@ -38,6 +38,14 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-cache-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-
+
       - name: Prepare Android licenses
         run: yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
 
