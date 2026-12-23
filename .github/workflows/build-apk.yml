@@ -110,7 +110,8 @@ jobs:
           fi
           flutter build apk --release \
             --build-name="$BUILD_NAME" \
-            --build-number="${{ github.run_number }}"
+            --build-number="${{ github.run_number }}" \
+            --dart-define=APP_VERSION="$BUILD_NAME"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk \
             "dist/warung-mama-fahri-${{ github.run_number }}.apk"

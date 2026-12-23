@@ -4,6 +4,7 @@ import '../models/product.dart';
 import '../services/api_service.dart';
 import '../services/cache_service.dart';
 import '../services/search_service.dart';
+import '../utils/validators.dart';
 
 enum ConnectionStatus { connecting, online, offline, serverError }
 
@@ -56,7 +57,7 @@ class ProductProvider extends ChangeNotifier {
 
   List<Product> get products => _filteredProducts;
   List<Product> get allProducts => List.unmodifiable(_products);
-  List<String> get categories => _buildCategories();
+  List<String> get categories => _categories;
   int get productColumns => _productColumns;
 
   int productCountForCategory(String category) {
@@ -84,7 +85,7 @@ class ProductProvider extends ChangeNotifier {
       return;
     }
     _products = CacheService.loadProducts();
-    _categories = CacheService.loadCategories();
+    _categories = _mergeCategories(CacheService.loadCategories());
     _productColumns = CacheService.loadProductColumns();
     _hasSnapshot = CacheService.hasCatalogSnapshot();
     _versionHash = CacheService.loadVersionHash() ?? '';
@@ -107,20 +108,19 @@ class ProductProvider extends ChangeNotifier {
     return list;
   }
 
-  List<String> _buildCategories() => _mergeCategories(_categories);
-
   void _validateSelectedCategory() {
     if (_selectedCategory.isEmpty) return;
     final target = _selectedCategory.toLowerCase();
-    final exists = _buildCategories().any((c) => c.toLowerCase() == target);
+    final exists = _categories.any((c) => c.toLowerCase() == target);
     if (!exists) _selectedCategory = '';
   }
 
   void _applyFilters() {
     var result = SearchService.search(_searchQuery, _products);
     if (_selectedCategory.isNotEmpty) {
+      final target = _selectedCategory.trim().toLowerCase();
       result = result
-          .where((product) => product.kategori == _selectedCategory)
+          .where((product) => product.kategori.trim().toLowerCase() == target)
           .toList();
     }
 
@@ -218,17 +218,17 @@ class ProductProvider extends ChangeNotifier {
         throw const ApiException('Respons versi server tidak valid');
       }
 
+      var dataChanged = false;
       if (newHash != _versionHash || !_hasSnapshot) {
         final results = await Future.wait<dynamic>(
           [api.fetchProducts(), _fetchCategoriesSafely()],
           eagerError: true,
         );
-        final fresh = results[0] as List<Product>;
-        final freshCategories = _mergeCategories(results[1] as List<String>);
-        _products = fresh;
-        _categories = freshCategories;
+        _products = results[0] as List<Product>;
+        _categories = _mergeCategories(results[1] as List<String>);
         _versionHash = newHash;
         _hasSnapshot = true;
+        dataChanged = true;
         _validateSelectedCategory();
         _applyFilters();
       }
@@ -237,9 +237,13 @@ class ProductProvider extends ChangeNotifier {
       _lastUpdated = now;
       _status = ConnectionStatus.online;
       _syncError = null;
-      await CacheService.saveProducts(_products, now);
-      await CacheService.saveCategories(_categories);
-      await CacheService.saveVersionHash(_versionHash);
+      if (dataChanged) {
+        await CacheService.saveProducts(_products, now);
+        await CacheService.saveCategories(_categories);
+        await CacheService.saveVersionHash(_versionHash);
+      } else {
+        await CacheService.saveLastUpdated(now);
+      }
     } on ApiException catch (error) {
       _status = (error.statusCode != null && error.statusCode! >= 500)
           ? ConnectionStatus.serverError
@@ -259,7 +263,7 @@ class ProductProvider extends ChangeNotifier {
     try {
       return await api.fetchCategories();
     } catch (_) {
-      return const <String>[];
+      return List<String>.of(_categories);
     }
   }
 
@@ -278,13 +282,12 @@ class ProductProvider extends ChangeNotifier {
     _syncError = null;
     _lastUpdated = DateTime.now();
     _hasSnapshot = true;
-    _categories = _buildCategories();
+    _categories = _mergeCategories(_categories);
     _validateSelectedCategory();
     _applyFilters();
     notifyListeners();
     await CacheService.saveProducts(_products, _lastUpdated);
     await CacheService.saveCategories(_categories);
-    await CacheService.saveLastUpdated(_lastUpdated);
   }
 
   Future<String> createCategory(String rawName) {
@@ -331,7 +334,10 @@ class ProductProvider extends ChangeNotifier {
   Future<Product> createProduct(Product input) {
     return _enqueue(() async {
       try {
-        final created = await api.createProduct(input);
+        final normalized = input.copyWith(
+          kategori: AppValidators.canonicalCategory(input.kategori, _categories),
+        );
+        final created = await api.createProduct(normalized);
         _products = [..._products, created];
         await _persistAfterMutation();
         return created;
@@ -349,11 +355,15 @@ class ProductProvider extends ChangeNotifier {
         if (index == -1) {
           throw const ApiException('Produk tidak ditemukan');
         }
-        await api.updateProduct(id, input);
+        final kategori = AppValidators.canonicalCategory(
+          input.kategori,
+          _categories,
+        );
+        await api.updateProduct(id, input.copyWith(kategori: kategori));
         final updated = _products[index].copyWith(
           nama: input.nama,
           harga: input.harga,
-          kategori: input.kategori,
+          kategori: kategori,
           updatedAt: DateTime.now(),
         );
         _products = [..._products]..[index] = updated;
@@ -406,8 +416,24 @@ class ProductProvider extends ChangeNotifier {
   Future<void> updateServerUrl(String raw) {
     return _enqueue(() async {
       final normalized = AppConfig.normalizeBaseUrl(raw);
+      if (normalized == api.baseUrl) {
+        await CacheService.saveServerUrl(normalized);
+        return;
+      }
       api.updateBaseUrl(normalized);
       await CacheService.saveServerUrl(normalized);
+      await CacheService.clearCatalog();
+      _products = [];
+      _filteredProducts = [];
+      _categories = [];
+      _searchQuery = '';
+      _selectedCategory = '';
+      _versionHash = '';
+      _lastUpdated = null;
+      _hasSnapshot = false;
+      _status = ConnectionStatus.connecting;
+      _syncError = null;
+      _applyFilters();
       notifyListeners();
     });
   }

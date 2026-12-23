@@ -1,6 +1,9 @@
 class AppConfig {
   static const String appName = 'Warung Mama Fahri';
-  static const String version = '1.0.0';
+  static const String version = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.0.0',
+  );
   static const String defaultBaseUrl = 'http://192.168.1.21:8089';
 
   static const Duration healthTimeout = Duration(milliseconds: 2500);

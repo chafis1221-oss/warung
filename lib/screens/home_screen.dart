@@ -453,7 +453,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (provider.totalProducts == 0) {
       if (provider.status == ConnectionStatus.connecting ||
           provider.isSyncing) {
-        return const _SkeletonGrid();
+        return _SkeletonGrid(
+          columns: _columnsForWidth(provider.productColumns),
+        );
       }
       final offline = provider.status != ConnectionStatus.online;
       return RefreshIndicator(
@@ -563,20 +565,22 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _SkeletonGrid extends StatelessWidget {
-  const _SkeletonGrid();
+  const _SkeletonGrid({required this.columns});
+
+  final int columns;
 
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(AppSpace.md, 2, AppSpace.md, AppSpace.lg),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
         mainAxisSpacing: AppSpace.sm,
         crossAxisSpacing: AppSpace.sm,
         childAspectRatio: 0.72,
       ),
-      itemCount: 6,
+      itemCount: columns * 3,
       itemBuilder: (context, _) {
         return DecoratedBox(
           decoration: BoxDecoration(

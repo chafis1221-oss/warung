@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../providers/product_provider.dart';
 import '../services/api_service.dart';
+import '../utils/validators.dart';
 
 class CategoryManagementScreen extends StatefulWidget {
   const CategoryManagementScreen({super.key});
@@ -34,15 +35,10 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     }
 
     final name = _nameController.text.trim();
-    if (name.isEmpty) {
+    final validationError = AppValidators.categoryName(name);
+    if (validationError != null) {
       setState(() {
-        _error = 'Nama kategori wajib diisi.';
-      });
-      return;
-    }
-    if (name.length > 100) {
-      setState(() {
-        _error = 'Nama kategori terlalu panjang (maks 100 karakter).';
+        _error = '$validationError.';
       });
       return;
     }
@@ -53,14 +49,14 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     });
 
     try {
-      await provider.createCategory(name);
+      final created = await provider.createCategory(name);
       if (!mounted) return;
       _nameController.clear();
       setState(() {
         _busy = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Kategori "$name" ditambahkan')),
+        SnackBar(content: Text('Kategori "$created" ditambahkan')),
       );
     } catch (error) {
       if (!mounted) return;

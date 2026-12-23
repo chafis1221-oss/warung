@@ -8,6 +8,7 @@ import '../models/product.dart';
 import '../providers/product_provider.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
+import '../utils/validators.dart';
 import '../widgets/product_image.dart';
 
 class ProductFormScreen extends StatefulWidget {
@@ -75,22 +76,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
-  String? _validateNama(String? value) {
-    final text = (value ?? '').trim();
-    if (text.isEmpty) return 'Nama produk wajib diisi';
-    if (text.length > 300) return 'Nama produk terlalu panjang';
-    return null;
-  }
+  String? _validateNama(String? value) => AppValidators.productName(value);
 
-  String? _validateHarga(String? value) {
-    final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return 'Harga wajib diisi';
-    final price = int.tryParse(digits);
-    if (price == null) return 'Harga tidak valid';
-    if (price <= 0) return 'Harga harus lebih dari 0';
-    if (price > 1000000000000) return 'Harga terlalu besar';
-    return null;
-  }
+  String? _validateHarga(String? value) => AppValidators.price(value);
 
   List<String> _categorySuggestions(ProductProvider provider) =>
       provider.categories;
