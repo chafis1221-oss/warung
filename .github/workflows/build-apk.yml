@@ -10,7 +10,7 @@ on:
 
 concurrency:
   group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -25,6 +25,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine release version
+        id: version
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin >/dev/null 2>&1 || true
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            VERSION="${RELEASE_TAG#v}"
+            CREATE_TAG="false"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == "refs/heads/main" ]]; then
+            TAGGED_AT_HEAD=$(git tag --points-at HEAD --list 'v*' --sort=-v:refname | head -n1 || true)
+            if [ -n "$TAGGED_AT_HEAD" ]; then
+              RELEASE_TAG="$TAGGED_AT_HEAD"
+              VERSION="${RELEASE_TAG#v}"
+              CREATE_TAG="false"
+            else
+              LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)
+              if [[ "${LATEST#v}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+                VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+              else
+                VERSION="1.0.0"
+              fi
+              RELEASE_TAG="v${VERSION}"
+              CREATE_TAG="true"
+            fi
+          else
+            LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)
+            VERSION="${LATEST#v}"
+            VERSION="${VERSION:-1.0.0}"
+            RELEASE_TAG=""
+            CREATE_TAG="false"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "create_tag=$CREATE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Versi build: $VERSION (tag rilis: ${RELEASE_TAG:-tidak ada})"
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -104,9 +144,9 @@ jobs:
           else
             echo "Release keystore belum diatur; APK release memakai debug signing."
           fi
-          BUILD_NAME="1.0.0"
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            BUILD_NAME="${GITHUB_REF_NAME#v}"
+          BUILD_NAME="${{ steps.version.outputs.version }}"
+          if [ -z "$BUILD_NAME" ]; then
+            BUILD_NAME="1.0.0"
           fi
           flutter build apk --release \
             --build-name="$BUILD_NAME" \
@@ -148,15 +188,36 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Tag and attach APK to GitHub Release
+        if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+          CREATE_TAG: ${{ steps.version.outputs.create_tag }}
         run: |
           set -euo pipefail
+          if [ -z "$RELEASE_TAG" ]; then
+            echo "Release tag tidak tersedia; publikasi dilewati." >&2
+            exit 1
+          fi
+          if [ "$CREATE_TAG" = "true" ]; then
+            git fetch --tags --force origin
+            if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+              EXISTING_TAG_SHA=$(git rev-list -n1 "$RELEASE_TAG")
+              if [ "$EXISTING_TAG_SHA" != "$(git rev-parse HEAD)" ]; then
+                echo "Tag $RELEASE_TAG sudah dipakai commit lain; rilis dibatalkan agar tidak dobel." >&2
+                exit 1
+              fi
+            else
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG"
+              git push origin "$RELEASE_TAG"
+            fi
+          fi
           APK="${{ steps.artifact.outputs.path }}"
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" \
-              --title "Warung Mama Fahri $GITHUB_REF_NAME" \
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" \
+              --title "Warung Mama Fahri $RELEASE_TAG" \
               --generate-notes
-          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          gh release upload "$RELEASE_TAG" "$APK" --clobber

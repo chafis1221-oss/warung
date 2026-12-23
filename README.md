@@ -102,9 +102,12 @@ Workflow berada di `.github/workflows/build-apk.yml`. Setiap push ke `main` menj
 
 1. `flutter analyze`
 2. `flutter test`
-3. Build release APK
+3. Build release APK dengan versi patch berikutnya
 4. Upload artifact APK
-5. Melampirkan APK ke GitHub Release jika ref berupa tag `v*`
+5. Membuat tag `vX.Y.Z` dan GitHub Release, lalu melampirkan APK
+
+Versi berikutnya dihitung otomatis dari tag `v*` terakhir. Contoh: setelah `v1.0.1`, push
+berikutnya ke `main` akan menjadi `v1.0.2`.
 
 Workflow memakai cache Flutter SDK, Gradle, dan paket pub agar build berikutnya lebih cepat.
 
@@ -113,15 +116,17 @@ Workflow memakai cache Flutter SDK, Gradle, dan paket pub agar build berikutnya 
 Buka tab **Actions** → workflow **Build APK** → **Run workflow**. Setelah selesai, unduh APK dari
 bagian **Artifacts** dengan nama `warung-mama-fahri-apk-<run_number>`.
 
-### Membuat release
+### Membuat release manual
+
+Push ke `main` sudah otomatis membuat tag dan release. Jika perlu membuat tag manual:
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 Workflow akan membuat atau memperbarui GitHub Release untuk tag tersebut dan melampirkan APK.
-Nama versi APK mengikuti tag rilis, misalnya tag `v1.0.1` menghasilkan `versionName` `1.0.1`.
+Nama versi APK mengikuti tag rilis, misalnya tag `v1.0.2` menghasilkan `versionName` `1.0.2`.
 Release terbaru dapat dilihat di halaman [Releases](https://github.com/chafis1221-oss/warung/releases).
 
 ### Signing release
