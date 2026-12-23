@@ -149,34 +149,39 @@ jobs:
             BUILD_NAME="1.0.0"
           fi
           flutter build apk --release \
+            --split-per-abi \
+            --target-platform android-arm,android-arm64 \
             --build-name="$BUILD_NAME" \
             --build-number="${{ github.run_number }}" \
             --dart-define=APP_VERSION="$BUILD_NAME"
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk \
-            "dist/warung-mama-fahri-${{ github.run_number }}.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            "dist/warung-mama-fahri-${{ github.run_number }}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            "dist/warung-mama-fahri-${{ github.run_number }}-armeabi-v7a.apk"
+          test ! -f build/app/outputs/flutter-apk/app-x86_64-release.apk
 
       - name: Write artifact metadata
         if: github.event_name != 'pull_request'
         id: artifact
         run: |
           set -euo pipefail
-          APK="dist/warung-mama-fahri-${{ github.run_number }}.apk"
-          SHA=$(sha256sum "$APK" | awk '{print $1}')
-          SIZE=$(du -h "$APK" | cut -f1)
-          {
-            echo "path=$APK"
-            echo "name=$(basename "$APK")"
-            echo "sha=$SHA"
-            echo "size=$SIZE"
-          } >> "$GITHUB_OUTPUT"
+          APKS=(dist/*.apk)
+          test -f "${APKS[0]}"
+          echo "paths=dist/*.apk" >> "$GITHUB_OUTPUT"
           {
             echo "### APK Release"
             echo ""
-            echo "- File: $(basename "$APK")"
-            echo "- Ukuran: $SIZE"
-            echo "- SHA-256: $SHA"
             echo "- Package: com.warungmamafahri.katalog"
+            echo "- ABI: arm64-v8a, armeabi-v7a"
+            echo ""
+            echo "| File | Ukuran | SHA-256 |"
+            echo "|---|---|---|"
+            for APK in "${APKS[@]}"; do
+              SHA=$(sha256sum "$APK" | awk '{print $1}')
+              SIZE=$(du -h "$APK" | cut -f1)
+              echo "| $(basename "$APK") | $SIZE | $SHA |"
+            done
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
@@ -184,7 +189,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: warung-mama-fahri-apk-${{ github.run_number }}
-          path: ${{ steps.artifact.outputs.path }}
+          path: ${{ steps.artifact.outputs.paths }}
           if-no-files-found: error
           retention-days: 30
 
@@ -215,9 +220,8 @@ jobs:
               git push origin "$RELEASE_TAG"
             fi
           fi
-          APK="${{ steps.artifact.outputs.path }}"
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
             gh release create "$RELEASE_TAG" \
               --title "Warung Mama Fahri $RELEASE_TAG" \
               --generate-notes
-          gh release upload "$RELEASE_TAG" "$APK" --clobber
+          gh release upload "$RELEASE_TAG" dist/*.apk --clobber

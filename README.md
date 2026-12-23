@@ -152,16 +152,23 @@ sebelumnya dibuat dengan debug signing.
 
 ### Ukuran APK
 
-Workflow saat ini membangun **universal APK** yang memuat tiga arsitektur sekaligus:
-`arm64-v8a`, `armeabi-v7a`, dan `x86_64`. Karena itu ukurannya sekitar 50 MB.
+Workflow membangun **split APK** hanya untuk dua arsitektur yang dipakai perangkat nyata:
 
-Untuk distribusi yang lebih ringan, build dapat dipecah per arsitektur:
+- `arm64-v8a` untuk HP 64-bit
+- `armeabi-v7a` untuk HP 32-bit
+
+`x86_64` tidak dibangun. Setiap rilis menghasilkan dua APK terpisah yang jauh lebih kecil
+daripada universal APK 50 MB. Build lokal dengan konfigurasi yang sama:
 
 ```bash
-flutter build apk --release --split-per-abi
+flutter build apk --release --split-per-abi \
+  --target-platform android-arm,android-arm64
 ```
 
-Hasilnya berupa beberapa APK yang lebih kecil, masing-masing untuk satu arsitektur.
+Hasilnya ada di `build/app/outputs/flutter-apk/`:
+
+- `app-arm64-v8a-release.apk`
+- `app-armeabi-v7a-release.apk`
 
 ## Menjalankan di Perangkat
 
