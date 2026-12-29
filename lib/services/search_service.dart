@@ -3,6 +3,8 @@ import '../models/product.dart';
 class SearchService {
   static final RegExp _nonAlphanumeric = RegExp(r'[^a-z0-9\s]');
   static final RegExp _spaces = RegExp(r'\s+');
+  static final Expando<_IndexedProduct> _productIndex =
+      Expando<_IndexedProduct>();
 
   static String normalize(String text) {
     return text
@@ -10,6 +12,10 @@ class SearchService {
         .replaceAll(_nonAlphanumeric, ' ')
         .replaceAll(_spaces, ' ')
         .trim();
+  }
+
+  static String lowercaseName(Product product) {
+    return (_productIndex[product] ??= _IndexedProduct(product)).lowercaseName;
   }
 
   static int _maxDistance(int tokenLength) {
@@ -103,8 +109,9 @@ class SearchService {
 
     final matches = <_SearchMatch>[];
     for (final product in products) {
-      final name = normalize(product.nama);
-      final words = name.split(' ').where((w) => w.isNotEmpty).toList();
+      final indexed = _productIndex[product] ??= _IndexedProduct(product);
+      final name = indexed.normalizedName;
+      final words = indexed.words;
       int? score;
       var fuzzyPenalty = 0;
 
@@ -157,13 +164,24 @@ class SearchService {
       if (byScore != 0) return byScore;
       final byPenalty = a.fuzzyPenalty.compareTo(b.fuzzyPenalty);
       if (byPenalty != 0) return byPenalty;
-      return a.product.nama.toLowerCase().compareTo(
-        b.product.nama.toLowerCase(),
-      );
+      return lowercaseName(a.product).compareTo(lowercaseName(b.product));
     });
 
     return matches.map((match) => match.product).toList();
   }
+}
+
+class _IndexedProduct {
+  _IndexedProduct(Product product)
+    : normalizedName = SearchService.normalize(product.nama),
+      lowercaseName = product.nama.toLowerCase();
+
+  final String normalizedName;
+  final String lowercaseName;
+  late final List<String> words = normalizedName
+      .split(' ')
+      .where((word) => word.isNotEmpty)
+      .toList();
 }
 
 class _SearchMatch {

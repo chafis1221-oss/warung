@@ -127,12 +127,16 @@ class ProductProvider extends ChangeNotifier {
     switch (_sortMode) {
       case SortMode.nameAsc:
         result.sort(
-          (a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()),
+          (a, b) => SearchService.lowercaseName(a).compareTo(
+            SearchService.lowercaseName(b),
+          ),
         );
         break;
       case SortMode.nameDesc:
         result.sort(
-          (a, b) => b.nama.toLowerCase().compareTo(a.nama.toLowerCase()),
+          (a, b) => SearchService.lowercaseName(b).compareTo(
+            SearchService.lowercaseName(a),
+          ),
         );
         break;
       case SortMode.priceLow:
